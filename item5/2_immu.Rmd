@@ -1,0 +1,78 @@
+---
+title: "immu"
+output: html_document
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE,message = F,warning = F)
+```
+
+```{r fig.height= 12}
+rm(list = ls())
+library(tidyverse)
+tmp = readLines("immu_check_point.txt")
+icp_genes = str_split(tmp,", ")[[1]]
+load("")
+k = icp_genes %in% rownames(exprSet) ;table(k)
+icp_genes = icp_genes[k]
+library(tinyarray)
+load("")
+genes=selected_features
+corheatmap(exprSet,genes,icp_genes)
+cor_matrix <- cor(t(exprSet[genes, ]), t(exprSet[icp_genes, ]), use = "complete.obs")
+
+
+cor_pvalue <- function(x, y) {
+  cor_test <- cor.test(x, y, use = "complete.obs")
+  return(cor_test$p.value)
+}
+
+pvalue_matrix <- matrix(NA, nrow = length(genes), ncol = length(icp_genes))
+rownames(pvalue_matrix) <- genes
+colnames(pvalue_matrix) <- icp_genes
+
+for (i in 1:length(genes)) {
+  for (j in 1:length(icp_genes)) {
+    if (genes[i] %in% rownames(exprSet) & icp_genes[j] %in% rownames(exprSet)) {
+      pvalue_matrix[i, j] <- cor_pvalue(
+        as.numeric(exprSet[genes[i], ]), 
+        as.numeric(exprSet[icp_genes[j], ])
+      )
+    }
+  }
+}
+
+combined_result <- data.frame(
+  Gene1 = rep(genes, each = length(icp_genes)),
+  Gene2 = rep(icp_genes, times = length(genes)),
+  Correlation = as.vector(cor_matrix),
+  P_value = as.vector(pvalue_matrix)
+)
+
+```
+
+
+
+```{r}
+load("")
+exprSet2= exprSet
+commonid=intersect(colnames(exprSet),colnames(exprSet2))
+exprSet=exprSet[,commonid]
+draw_boxplot(exprSet[icp_genes,],dat$Risk,drop = T)
+```
+
+
+```{r}
+
+icp_genes  
+pdat = data.frame(t(exprSet[c(genes,"CD274"),]))
+head(pdat)
+
+plots = lapply(genes, function(x){
+  corscatterplot(pdat,x,"CD274",type = "histogram",size = 0.5)
+})
+library(patchwork)
+wrap_plots(plots)
+```

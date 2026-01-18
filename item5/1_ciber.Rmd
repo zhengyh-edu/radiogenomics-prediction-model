@@ -1,0 +1,77 @@
+---
+title: "ciber"
+output: html_document
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE,message = F,warning = F)
+```
+
+
+
+```{r}
+rm(list = ls())
+library(tidyverse)
+load("")
+exprSet<- as.matrix(exprSet)
+head(exprSet)
+
+```
+
+
+```{r}
+library(tidyverse)
+exp = exprSet
+exp2 = as.data.frame(exp)
+exp2 = rownames_to_column(exp2)
+write.table(exp2,file = "exp.txt",row.names = F,quote = F,sep = "\t")
+```
+
+
+```{r}
+f = "ciber_kirc.Rdata"
+if(!file.exists(f)){
+  #devtools:: install_github ("Moonerss/CIBERSORT")
+  library(CIBERSORT)
+  lm22f = system.file("extdata", "LM22.txt", package = "CIBERSORT")
+  TME.results = cibersort(lm22f, 
+                        "exp.txt" , 
+                        perm = 1000, 
+                        QN = T)
+  save(TME.results,file = f)
+}
+load(f)
+TME.results[1:4,1:4]
+re <- TME.results[,-(23:25)]
+re = re[,colSums(re)!=0] 
+re = as.data.frame(re)
+load("")
+common= intersect(rownames(re),colnames(exprSet))
+re=re[common,]
+```
+
+
+
+```{r}
+load("")
+identical(rownames(re),names(fp))
+library(tinyarray)
+re$Riskscore = fp
+colnames(re) = make.names(colnames(re))
+plots = lapply(colnames(re)[-ncol(re)],function(x){
+  corscatterplot(re,x,"Riskscore")
+})
+library(patchwork)
+wrap_plots(plots)
+```
+
+
+```{r}
+gs=selected_features
+dat = rbind(t(re),exprSet[gs,])
+corheatmap(dat,gs,colnames(re)[1:21])
+write.csv(dat,file = "")
+```
+
